@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="sr" data-theme="tech">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TVTR 2D Neon Mind-Map — Galaksije Bukmarka</title>
+  <link rel="stylesheet" href="./styles.css?v=7-organic-shapes" />
+</head>
+
+<body>
+  <!-- 2D Canvas platno -->
+  <div id="graph-container" aria-label="Interaktivna 2D mrežna mapa bukmarka">
+    <canvas id="mindmap-canvas"></canvas>
+  </div>
+
+  <!-- Obaveštenje kada izabrana galaksija nema sačuvanih unosa -->
+  <div id="empty-galaxy-notice" class="empty-galaxy-notice hidden" role="status" aria-live="polite">
+    <div class="empty-galaxy-orb" aria-hidden="true"></div>
+    <h2 id="empty-galaxy-title" class="empty-galaxy-title">Prazna galaksija</h2>
+    <p id="empty-galaxy-msg" class="empty-galaxy-msg">U ovoj galaksiji trenutno nema sačuvanih bookmarka.</p>
+    <button type="button" id="btn-switch-back-x" class="action-btn empty-switch-btn">Nazad na X / Twitter
+      galaksiju</button>
+  </div>
+
+  <!-- Gornji / levi HUD panel sa pretragom, filterima i statistikom -->
+  <header class="hud-panel" id="hud-panel">
+    <div class="hud-brand">
+      <div class="brand-orb" aria-hidden="true"></div>
+      <div>
+        <h1 class="hud-title">TVTR 2D Neon Mind-Map</h1>
+        <p class="hud-subtitle" id="hud-subtitle">Lagana 2D mreža X bukmarka, tema, događaja i izvora</p>
+      </div>
+    </div>
+
+    <!-- Preklopnik galaksija znanja -->
+    <div id="galaxy-switcher" class="galaxy-switcher" role="tablist" aria-label="Izbor galaksije znanja">
+      <button type="button" class="galaxy-btn active" data-galaxy="x-bookmarks" role="tab"
+        aria-selected="true">Sve</button>
+      <button type="button" class="galaxy-btn" data-galaxy="tech" role="tab" aria-selected="false">Tech</button>
+      <button type="button" class="galaxy-btn" data-galaxy="zavere" role="tab" aria-selected="false">Zavere</button>
+      <button type="button" class="galaxy-btn" data-galaxy="srbija" role="tab" aria-selected="false">Srbija</button>
+      <button type="button" class="galaxy-btn" data-galaxy="random" role="tab" aria-selected="false">Random</button>
+    </div>
+
+    <!-- Preklopnik kolor-teme (nezavisan od galaksije) -->
+    <div id="theme-switcher" class="theme-switcher" role="group" aria-label="Kolor tema prikaza">
+      <span class="theme-switcher-label">Tema</span>
+      <div class="theme-pills">
+        <button type="button" class="theme-pill active" data-theme-choice="tech"
+          title="Tirkizna + pulsirajuća lime-green">
+          <i class="theme-swatch swatch-tech"></i>Tech
+        </button>
+        <button type="button" class="theme-pill" data-theme-choice="zavere" title="Ljubičasta + pulsirajuća teal">
+          <i class="theme-swatch swatch-zavere"></i>Zavere
+        </button>
+        <button type="button" class="theme-pill" data-theme-choice="srbija" title="Plava + bela + pulsirajuća crvena">
+          <i class="theme-swatch swatch-srbija"></i>Srbija
+        </button>
+        <button type="button" class="theme-pill" data-theme-choice="random"
+          title="Teget/plava + pulsirajuća neon narandžasta">
+          <i class="theme-swatch swatch-random"></i>Random
+        </button>
+      </div>
+    </div>
+
+    <!-- Pretraga u realnom vremenu -->
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+      </svg>
+      <input type="search" id="search-input" placeholder="Pretraži tekst, @autora, temu ili domen…" autocomplete="off"
+        spellcheck="false" />
+      <span id="search-badge" class="search-badge hidden">0</span>
+    </div>
+
+    <!-- Filteri po tipu veza -->
+    <div class="filter-section">
+      <span class="section-label">Vrste veza u 2D mreži</span>
+      <div class="link-toggles" role="group" aria-label="Filteri po tipu veza">
+        <button type="button" class="toggle-chip active" data-link-type="topic"
+          title="Tanke tirkizne niti ka temama, heštegovima i domenima">
+          <span class="chip-dot dot-topic"></span>
+          <span>Teme &amp; Domeni</span>
+          <strong id="count-link-topic">0</strong>
+        </button>
+        <button type="button" class="toggle-chip active" data-link-type="same-event"
+          title="Pulsirajuće limeta-zelene veze za isti događaj ili priču">
+          <span class="chip-dot dot-event"></span>
+          <span>Isti događaj</span>
+          <strong id="count-link-event">0</strong>
+        </button>
+        <button type="button" class="toggle-chip active" data-link-type="similarity"
+          title="Tirkizne veze sličnosti po zajedničkim tagovima i ključnim rečima">
+          <span class="chip-dot dot-sim"></span>
+          <span>Sličnost</span>
+          <strong id="count-link-sim">0</strong>
+        </button>
+      </div>
+    </div>
+
+    <!-- Brze akcije i brojači -->
+    <div class="hud-footer">
+      <div class="stats-bar">
+        <div class="stat-pill" title="Ukupno jedinstvenih objava">
+          <span class="stat-num" id="stat-tweets">0</span>
+          <span class="stat-lbl" id="stat-items-label">Tvitova</span>
+        </div>
+        <div class="stat-pill" title="Čvorovi tema i heštegova">
+          <span class="stat-num" id="stat-topics">0</span>
+          <span class="stat-lbl">Tema</span>
+        </div>
+        <div class="stat-pill" title="Čvorovi eksternih domena">
+          <span class="stat-num" id="stat-domains">0</span>
+          <span class="stat-lbl">Domena</span>
+        </div>
+        <div class="stat-pill" title="Trenutno prikazanih veza">
+          <span class="stat-num" id="stat-links">0</span>
+          <span class="stat-lbl">Veza</span>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" id="btn-reset-view" class="action-btn"
+          title="Vrati prikaz na celu 2D mapu i ukloni selekciju (Esc)">
+          Reset prikaza
+        </button>
+        <button type="button" id="btn-toggle-pulse" class="action-btn active"
+          title="Uključi/isključi neon pulsiranje čvorova i događaja">
+          Pulsiranje
+        </button>
+      </div>
+
+      <div class="anim-speed-control"
+        title="Podešava jačinu i brzinu pulsiranja, galaktičkog plutanja i gravitacije (0%–200%)">
+        <div class="anim-speed-header">
+          <label for="anim-speed-slider" class="anim-speed-label">Jačina animacije</label>
+          <span id="anim-speed-value" class="anim-speed-value">125%</span>
+        </div>
+        <input type="range" id="anim-speed-slider" class="anim-speed-slider" min="0" max="200" step="5" value="125"
+          aria-label="Jačina i brzina animacije" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Donja legenda čvorova -->
+  <div class="legend-bar" aria-hidden="true">
+    <span class="legend-item"><i class="lg-hub"></i> Hub tema</span>
+    <span class="legend-item"><i class="lg-tweet"></i> Tvit</span>
+    <span class="legend-item"><i class="lg-media"></i> Tvit sa slikom / događaj</span>
+    <span class="legend-item"><i class="lg-domain"></i> Eksterni domen</span>
+    <span class="legend-hint">2s hover + levi klik: fokus · Prevlačenje: pomeri mapu · Točkić: zum · Desni klik: meni ·
+      Esc: reset</span>
+  </div>
+
+  <!-- Lebdeći „Faded Preview“ (glassmorphism kartica pri prelasku mišem) -->
+  <div id="faded-preview" class="faded-preview" role="tooltip" aria-hidden="true">
+    <div id="preview-media-wrap" class="preview-media-wrap hidden">
+      <img id="preview-media-img" class="preview-media-img" alt="" referrerpolicy="no-referrer" />
+      <div class="preview-media-fade"></div>
+    </div>
+    <div class="preview-body">
+      <div id="preview-meta" class="preview-meta">
+        <span id="preview-badge" class="preview-badge">TVIT</span>
+        <span id="preview-date" class="preview-date"></span>
+      </div>
+      <div id="preview-author" class="preview-author"></div>
+      <p id="preview-text" class="preview-text"></p>
+      <div id="preview-tags" class="preview-tags"></div>
+    </div>
+    <div id="preview-hover-progress" class="preview-hover-progress hidden" aria-hidden="true">
+      <div id="preview-hover-fill" class="preview-hover-fill"></div>
+    </div>
+  </div>
+
+  <!-- Bočni detaljni inspektor panel (otvara se na klik čvora) -->
+  <aside id="inspector-panel" class="inspector-panel" aria-label="Detalji izabranog čvora">
+    <div class="inspector-header">
+      <div>
+        <span id="insp-type-badge" class="insp-type-badge">TVIT</span>
+        <h2 id="insp-title" class="insp-title">Izaberi čvor</h2>
+      </div>
+      <button type="button" id="btn-close-inspector" class="close-btn" aria-label="Zatvori panel"
+        title="Zatvori (Esc)">✕</button>
+    </div>
+
+    <div class="inspector-scroll" id="inspector-scroll">
+      <div id="insp-author-box" class="insp-author-box">
+        <img id="insp-avatar" class="insp-avatar hidden" alt="" referrerpolicy="no-referrer" />
+        <div>
+          <div id="insp-author-name" class="insp-author-name"></div>
+          <div id="insp-date" class="insp-date"></div>
+        </div>
+      </div>
+
+      <!-- Akcioni link ka originalnom tvitu / domenu -->
+      <div id="insp-primary-actions" class="insp-primary-actions"></div>
+
+      <!-- Pun tekst tvita (bezbedan textContent) -->
+      <div id="insp-text-section" class="insp-section">
+        <h3 class="insp-section-title">Sadržaj objave</h3>
+        <div id="insp-full-text" class="insp-full-text"></div>
+      </div>
+
+      <!-- Galerija slika / medija -->
+      <div id="insp-media-section" class="insp-section hidden">
+        <h3 class="insp-section-title">Priloženi mediji</h3>
+        <div id="insp-media-grid" class="insp-media-grid"></div>
+      </div>
+
+      <!-- Povezane teme i događaji -->
+      <div id="insp-topics-section" class="insp-section hidden">
+        <h3 class="insp-section-title">Teme i detektovani događaji</h3>
+        <div id="insp-topics-list" class="insp-chips"></div>
+      </div>
+
+      <!-- Eksterni linkovi izvučeni iz tvita -->
+      <div id="insp-links-section" class="insp-section hidden">
+        <h3 class="insp-section-title">Eksterni izvori i linkovi</h3>
+        <ul id="insp-ext-links" class="insp-ext-links"></ul>
+      </div>
+
+      <!-- Povezani tvitovi: Isti događaj -->
+      <div id="insp-same-event-section" class="insp-section hidden">
+        <h3 class="insp-section-title event-accent">Isti događaj / priča</h3>
+        <div id="insp-same-event-list" class="related-list"></div>
+      </div>
+
+      <!-- Povezani tvitovi: Slično / ili lista tvitova u temi -->
+      <div id="insp-similar-section" class="insp-section hidden">
+        <h3 id="insp-similar-heading" class="insp-section-title sim-accent">Slične objave</h3>
+        <div id="insp-similar-list" class="related-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Plutajući 2D zum kontroler (donji desni ugao, pomera se kada je inspektor otvoren) -->
+  <div class="zoom-controls" role="group" aria-label="Kontrole 2D zuma">
+    <button type="button" id="btn-zoom-in" class="zoom-btn" title="Uvećaj prikaz (+)" aria-label="Uvećaj">+</button>
+    <button type="button" id="btn-zoom-out" class="zoom-btn" title="Umanji prikaz (−)" aria-label="Umanji">−</button>
+    <button type="button" id="btn-zoom-fit" class="zoom-btn zoom-fit" title="Uklopi ceo graf u ekran"
+      aria-label="Uklopi ceo graf">◎</button>
+  </div>
+
+  <!-- Kontekstni meni na desni klik čvora za prebacivanje u drugu galaksiju -->
+  <div id="node-context-menu" class="context-menu hidden" role="menu" aria-label="Akcije nad čvorom">
+    <div class="ctx-header">
+      <span class="ctx-label">Prebaci u galaksiju</span>
+      <span id="ctx-node-title" class="ctx-node-title"></span>
+    </div>
+    <div class="ctx-divider"></div>
+    <button type="button" class="ctx-item" data-target-galaxy="srbija" role="menuitem">1. Srbija</button>
+    <button type="button" class="ctx-item" data-target-galaxy="zavere" role="menuitem">2. Zavere</button>
+    <button type="button" class="ctx-item" data-target-galaxy="tech" role="menuitem">3. Tech</button>
+    <button type="button" class="ctx-item" data-target-galaxy="random" role="menuitem">4. Random</button>
+    <div class="ctx-divider"></div>
+    <button type="button" id="ctx-delete-node" class="ctx-item ctx-danger" role="menuitem">Remove source (Obriši iz
+      baze)</button>
+  </div>
+
+  <div id="toast-notice" class="toast-notice hidden" role="status" aria-live="polite"></div>
+
+  <!-- Full-screen inicijalni Loading Overlay sa progress barom, % i MB/s -->
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-header">
+        <div class="loader-orb-wrap" aria-hidden="true">
+          <div class="loader-ring"></div>
+          <div class="loader-core"></div>
+        </div>
+        <div class="loader-titles">
+          <span class="loader-eyebrow">TVTR 2D NEON GRAPH ENGINE</span>
+          <h2 class="loader-heading">Inicijalizacija 2D Neon Mape</h2>
+        </div>
+      </div>
+
+      <div class="loader-metrics-row">
+        <span id="loader-percent" class="loader-percent">0.0%</span>
+        <span id="loader-speed" class="loader-speed">0.0 MB/s</span>
+      </div>
+
+      <div class="loader-bar-track" aria-hidden="true">
+        <div id="loader-bar-fill" class="loader-bar-fill"></div>
+      </div>
+
+      <div class="loader-status-row">
+        <span id="loader-phase" class="loader-phase">Povezivanje i priprema 2D platna…</span>
+        <span id="loader-detail" class="loader-detail">0.00 MB · 0 čvorova</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=7-organic-shapes"></script>
+</body>
+
+</html>
